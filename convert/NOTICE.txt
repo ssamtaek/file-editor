@@ -1,0 +1,7 @@
+영상·소리·사진 변환에 쓰인 프로그램
+
+FFmpeg (ffmpeg.wasm @ffmpeg/core 0.12.10)
+라이선스: GNU General Public License version 2 이상 (GPL-2.0-or-later)
+소스 코드: https://github.com/ffmpegwasm/ffmpeg.wasm , https://ffmpeg.org
+고치지 않은 원본을 나누어 담았습니다. 이 폴더를 다른 사람에게 줄 때는 이 안내를 함께 넣어 주세요.
+라이선스 전문: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
