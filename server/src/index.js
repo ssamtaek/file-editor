@@ -26,12 +26,15 @@ export class Room extends DurableObject {
     if (role === 'phone' && (!this.ctx.getWebSockets('pc').length || st.get('used'))) return new Response('no room', { status: 409 });
     if (role === 'pc' && (this.ctx.getWebSockets('pc').length || st.get('until'))) return new Response('taken', { status: 409 });
     const pair = new WebSocketPair(), me = pair[1]; this.ctx.acceptWebSocket(me, [role]);
-    const ip = req.headers.get('CF-Connecting-IP') || 'unknown'; me.serializeAttachment({ role, n: 0, ip: await digest(ip + new Date().toISOString().slice(0, 10)), relay: false });
+    const ip = req.headers.get('CF-Connecting-IP') || 'unknown'; me.serializeAttachment({ role, n: 0, ip: await digest(ip + new Date().toISOString().slice(0, 10)), relay: false, at: ip.slice(0, 45) });
     if (role === 'pc') { await this.ctx.storage.put('until', now + WAIT); await this.ctx.storage.setAlarm(now + WAIT); }
-    else { await this.ctx.storage.put({ used: true, until: now + LIFE }); await this.ctx.storage.setAlarm(now + LIFE); this.tell('pc', { t: 'join' }); me.send('{"t":"join"}'); }
-    return new Response(null, { status: 101, webSocket: pair[0] });
+    else { await this.ctx.storage.put({ used: true, until: now + LIFE }); await this.ctx.storage.setAlarm(now + LIFE); this.tell('pc', { t: 'join', ip: ip.slice(0, 45) }); me.send(JSON.stringify({ t: 'join', ip: this.ctx.getWebSockets('pc')[0]?.deserializeAttachment()?.at || '' })); } // 연결된 두 기기에 서로의 인터넷 주소를 알려 줍니다. 저장하지 않습니다
+    this.ctx.waitUntil(this.quota(me)); return new Response(null, { status: 101, webSocket: pair[0] });
   }
   tell(role, o) { for (const w of this.ctx.getWebSockets(role)) try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch {} }
+  meter() { return this.env.METER.get(this.env.METER.idFromName('all')); }
+  /* 오늘 중계를 얼마나 썼는지 알려 줍니다 */
+  async quota(ws) { try { ws.send(JSON.stringify({ t: 'quota', ...await this.meter().peek(ws.deserializeAttachment().ip, +this.env.DAY_MAX, +this.env.IP_DAY_MAX) })); } catch {} }
   async webSocketMessage(ws, msg) {
     const a = ws.deserializeAttachment(), other = a.role === 'pc' ? 'phone' : 'pc';
     if (typeof msg !== 'string') { // 암호화 중계: 열쇠는 두 기기에만 있어 서버는 내용을 볼 수 없습니다. 받은 조각은 저장하지 않고 바로 넘깁니다
@@ -40,7 +43,7 @@ export class Room extends DurableObject {
     if (msg.length > MAX_LEN || ++a.n > MAX_MSG) return ws.close(1008, 'limit'); ws.serializeAttachment(a);
     let m; try { m = JSON.parse(msg); } catch { return ws.close(1008, 'json'); }
     if (m.t === 'relay') { // 직접 연결이 안 될 때만 중계를 허락합니다
-      if (a.relay || !(await this.ctx.storage.get('used'))) return; const ok = await this.env.METER.get(this.env.METER.idFromName('all')).take(a.ip, +this.env.DAY_MAX, +this.env.IP_DAY_MAX); if (ok === 'ok') { const b = ws.deserializeAttachment(); b.relay = true; ws.serializeAttachment(b); } return ws.send(JSON.stringify({ t: 'relay', ok: ok === 'ok', why: ok }));
+      if (a.relay || !(await this.ctx.storage.get('used'))) return; const ok = await this.meter().take(a.ip, +this.env.DAY_MAX, +this.env.IP_DAY_MAX); if (ok === 'ok') { const b = ws.deserializeAttachment(); b.relay = true; ws.serializeAttachment(b); } ws.send(JSON.stringify({ t: 'relay', ok: ok === 'ok', why: ok })); return this.quota(ws);
     }
     if (m.t === 'sig') this.tell(other, msg);
   }
@@ -52,6 +55,8 @@ export class Room extends DurableObject {
 
 /* 중계 횟수: 하루 전체와, 같은 곳에서 하루에 쓰는 수를 제한합니다. IP는 날짜와 섞어 되돌릴 수 없는 값으로만 셉니다. */
 export class Meter extends DurableObject {
+  /* 두 기기가 하나씩 쓰므로 둘로 나눠 연결 횟수로 알려 줍니다. 전체 한도와 같은 곳 한도 중 더 많이 찬 쪽을 보냅니다. 날짜는 세계 표준시 0시(한국 오전 9시)에 바뀝니다 */
+  async peek(ip, allMax, ipMax) { const s = this.ctx.storage, D = 'd' + new Date().toISOString().slice(0, 10), m = await s.get(D + '*') || 0, n = await s.get(D + ip) || 0, [u, x] = n / ipMax > m / allMax ? [n, ipMax] : [m, allMax]; return { used: Math.ceil(u / 2), max: Math.floor(x / 2), reset: (Math.floor(Date.now() / 864e5) + 1) * 864e5 - Date.now() }; }
   async take(ip, allMax, ipMax) {
     const s = this.ctx.storage, D = 'd' + new Date().toISOString().slice(0, 10), A = D + '*', k = D + ip, m = await s.get(A) || 0, n = await s.get(k) || 0;
     if (m >= allMax || n >= ipMax) return 'day'; await s.put({ [A]: m + 1, [k]: n + 1 });

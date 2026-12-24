@@ -35,7 +35,7 @@
 | `load-record-excel`, `paste-records`, `edit-record`, `show-problems-only`, `find-record`, `save-fixed-excel`, `save-check-table` | 여러 학생 글 점검: 넣기, 고치기, 문제 있는 것만 보기, 찾기, 원본 양식으로 저장, 결과 표 저장 |
 | `find-rule`, `toggle-rule`, `toggle-rule-word`, `show-hit-rules`, `add-school-word`, `reset-rules` | 점검 규칙 찾기, 켜고 끄기, 우리 학교 단어 |
 | `add-caption`, `open-subtitle-file`, `start-caption-tapping`, `tap-caption`, `make-auto-captions`, `save-subtitle-file`, `clear-captions` | 영상 자막 |
-| `new-pair-code`, `show-pair-code`, `choose-files-to-send`, `save-received`, `share-received`, `edit-received`, `save-all-received`, `disconnect` | 휴대폰 연결: 새 QR, 파일 보내기, 받은 파일 저장과 편집, 연결 끊기 |
+| `retry-pairing`, `choose-files-to-send`, `rename-this-device`, `save-received`, `share-received`, `edit-received`, `save-all-received`, `disconnect` | 휴대폰 연결: 새 QR로 다시 시도, 파일 보내기, 내 기기 이름, 받은 파일 저장과 편집, 연결 끊기. 휴대폰은 `link/` 전용 화면으로 QR을 찍어야만 들어옵니다 |
 | `continue-…` | 완성한 파일을 다른 기능으로 넘기기 |
 | `choose-pages`, `select-page`, `rotate-left`, `rotate-right`, `move-page-back`, `move-page-forward`, `remove-pages`, `undo-pages`, `c-num-on`, `save-pages` | 합치기, 쪽 정리, 쪽 번호 |
 | `choose-scan`, `rotate-scan`, `zoom-answer-in`, `zoom-answer-out`, `zoom-answer-reset`, `type-student-id`, `show-unsure`, `s-sort-up`, `s-sort-down`, `split-scan` | 학번별 재정렬. 학번 칸은 미리보기 위에서 드래그합니다. 칸을 고르면 인쇄된 선을 견줘 답안지마다 자리를 자동으로 맞추고, 카드 사진이나 위 답안지를 끌어서(또는 학번 칸에서 Alt+방향키) 하나씩 고칠 수 있습니다 |

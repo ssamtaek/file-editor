@@ -14,7 +14,7 @@ export async function openRoom({ id, key, role, on }) {
   ws.onopen = () => on.open?.(); ws.onclose = e => { tube?.end(); if (!done) on.close?.(e); };
   ws.onmessage = e => { if (typeof e.data !== 'string') { tube ? tube.take(e.data) : early.push(e.data); return; } const m = JSON.parse(e.data);
     if (m.t === 'relay') { relayWait?.(m); return; }
-    if (m.t !== 'sig') { if (m.t === 'left') tube?.end(); on[m.t]?.(); return; }
+    if (m.t !== 'sig') { if (m.t === 'left') tube?.end(); on[m.t]?.(m); return; }
     line = line.then(async () => { const s = await read(m.d); if (s.say) return on.say?.(s.say); const o = peers[s.c] ||= wait(); o.line = (o.line || o.ready).then(async () => (await o.ready).take(s)).catch(x => on.error?.(x)); }).catch(x => on.error?.(x)); };
   const wait = () => { const o = {}; o.ready = new Promise(r => o.set = r); return o; };
   /* 직접 연결(c: 'd'). PC가 먼저 제안합니다. */
