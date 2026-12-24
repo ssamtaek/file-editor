@@ -9,13 +9,13 @@ export const parse = h => { const m = /^#?r=([\w-]{22})\.([\w-]{22})$/.exec(h ||
 export async function openRoom({ id, key, role, on }) {
   const k = await crypto.subtle.importKey('raw', un64(key), 'AES-GCM', false, ['encrypt', 'decrypt']), other = role === 'pc' ? 'phone' : 'pc', peers = {}; let line = Promise.resolve(), relayWait = null, done = false;
   /* ws는 끊기면 새로 엽니다. 되돌아올 때는 짝이 될 때 받은 표(back)를 씁니다. cur은 몇 번째로 이은 통로인지입니다. */
-  const early = []; let ws, tube = null, back = '', cur = 0, waiting = false, dialed = 0;
+  const early = []; let ws, tube = null, back = '', cur = 0, waiting = 0, dialed = 0; // waiting: 답을 못 받은 신호를 보낸 시각
   const send = async o => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(id + role) }, k, te.encode(JSON.stringify(o)))), all = new Uint8Array(12 + c.length); all.set(iv); all.set(c, 12); if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'sig', d: b64(all) })); };
   const read = async d => { const u = un64(d); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12), additionalData: te.encode(id + other) }, k, u.subarray(12)))); };
-  const dead = (w, e) => { if (w !== ws) return; ws = null; waiting = false; tube?.end(); tube = null; try { w.close(); } catch {} if (!done) on.close?.(e); };
-  const ping = () => { if (ws?.readyState !== 1) return; if (waiting) return dead(ws, {}); waiting = true; ws.send('ping'); }, beat = setInterval(ping, 20000);
-  const dial = () => { const w = ws = new WebSocket(`${SERVER}/room?id=${id}&role=${role}${back ? '&back=' + back : ''}`); w.binaryType = 'arraybuffer'; dialed = Date.now(); waiting = false; w.onopen = () => w === ws && on.open?.(); w.onclose = e => dead(w, e); w.onmessage = e => w === ws && heard(e); };
-  const heard = e => { if (e.data === 'pong') { waiting = false; return; } if (typeof e.data !== 'string') { const u = new Uint8Array(e.data); if (u[0] !== (cur & 255)) return; tube ? tube.take(u.subarray(1)) : early.push(u.subarray(1)); return; } const m = JSON.parse(e.data);
+  const dead = (w, e) => { if (w !== ws) return; ws = null; waiting = 0; tube?.end(); tube = null; try { w.close(); } catch {} if (!done) on.close?.(e); };
+  const ping = () => { if (ws?.readyState !== 1) return; if (waiting) { if (Date.now() - waiting > 9000) dead(ws, {}); return; } waiting = Date.now(); ws.send('ping'); }, beat = setInterval(ping, 20000);
+  const dial = () => { const w = ws = new WebSocket(`${SERVER}/room?id=${id}&role=${role}${back ? '&back=' + back : ''}`); w.binaryType = 'arraybuffer'; dialed = Date.now(); waiting = 0; w.onopen = () => w === ws && on.open?.(); w.onclose = e => dead(w, e); w.onmessage = e => w === ws && heard(e); };
+  const heard = e => { if (e.data === 'pong') { waiting = 0; return; } if (typeof e.data !== 'string') { const u = new Uint8Array(e.data); if (u[0] !== (cur & 255)) return; tube ? tube.take(u.subarray(1)) : early.push(u.subarray(1)); return; } const m = JSON.parse(e.data);
     if (m.t === 'join' && typeof m.back === 'string') back = encodeURIComponent(m.back);
     if (m.t === 'again') { if (!(m.g > cur)) return; cur = m.g; tube?.end(); tube = null; early.length = 0; }
     if (m.t === 'relay') { relayWait?.(m); return; }
@@ -33,7 +33,7 @@ export async function openRoom({ id, key, role, on }) {
   dial();
   return { say: say => send({ say }), direct: async (ms = 15000, g = 0) => peer('d' + (g || ''), STUN, ms), get up() { return ws?.readyState === 1; }, again() { if (ws?.readyState === 1) ws.send('{"t":"again"}'); },
     /* 화면이 다시 켜졌을 때: 살아 있는지 바로 확인합니다 */
-    check() { const w = ws; if (w?.readyState !== 1) return; waiting = true; w.send('ping'); setTimeout(() => { if (w === ws && waiting) dead(w, {}); }, 4000); },
+    check() { const w = ws; if (w?.readyState !== 1) return; const at = waiting = Date.now(); w.send('ping'); setTimeout(() => { if (w === ws && waiting === at) dead(w, {}); }, 5000); },
     redial() { if (done || !back) return; if (ws) { if (ws.readyState === 1 || (ws.readyState === 0 && Date.now() - dialed < 9000)) return; const w = ws; ws = null; tube?.end(); tube = null; try { w.close(); } catch {} } dial(); },
     /* 탭을 닫거나 새로 고치거나 뒤로 갈 때: 상대 기기에 끝났다고 알립니다. 소켓이 먼저 닫힐 수 있어 두 길로 보냅니다 */
     leave() { if (done) return; done = true; clearInterval(beat); try { if (ws?.readyState === 1) ws.send('{"t":"bye"}'); } catch {} if (back) try { navigator.sendBeacon(`${SERVER.replace(/^ws/, 'http')}/bye?id=${id}&role=${role}&back=${back}`); } catch {} },
