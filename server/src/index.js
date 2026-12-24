@@ -56,7 +56,7 @@ export class Room extends DurableObject {
 /* 중계 횟수: 하루 전체와, 같은 곳에서 하루에 쓰는 수를 제한합니다. IP는 날짜와 섞어 되돌릴 수 없는 값으로만 셉니다. */
 export class Meter extends DurableObject {
   /* 두 기기가 하나씩 쓰므로 둘로 나눠 연결 횟수로 알려 줍니다. 전체 한도와 같은 곳 한도 중 더 많이 찬 쪽을 보냅니다. 날짜는 세계 표준시 0시(한국 오전 9시)에 바뀝니다 */
-  async peek(ip, allMax, ipMax) { const s = this.ctx.storage, D = 'd' + new Date().toISOString().slice(0, 10), m = await s.get(D + '*') || 0, n = await s.get(D + ip) || 0, [u, x] = n / ipMax > m / allMax ? [n, ipMax] : [m, allMax]; return { used: Math.ceil(u / 2), max: Math.floor(x / 2), reset: (Math.floor(Date.now() / 864e5) + 1) * 864e5 - Date.now() }; }
+  async peek(ip, allMax, ipMax) { const s = this.ctx.storage, D = 'd' + new Date().toISOString().slice(0, 10), m = await s.get(D + '*') || 0, n = await s.get(D + ip) || 0, [u, x] = n / ipMax >= m / allMax ? [n, ipMax] : [m, allMax]; return { used: Math.ceil(u / 2), max: Math.floor(x / 2), reset: (Math.floor(Date.now() / 864e5) + 1) * 864e5 - Date.now() }; }
   async take(ip, allMax, ipMax) {
     const s = this.ctx.storage, D = 'd' + new Date().toISOString().slice(0, 10), A = D + '*', k = D + ip, m = await s.get(A) || 0, n = await s.get(k) || 0;
     if (m >= allMax || n >= ipMax) return 'day'; await s.put({ [A]: m + 1, [k]: n + 1 });
