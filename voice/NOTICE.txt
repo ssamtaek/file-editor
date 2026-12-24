@@ -1,0 +1,9 @@
+AI 보이스에 쓰인 자료
+
+음성 모델: Supertonic 3 (Supertone Inc.)
+https://huggingface.co/Supertone/supertonic-3
+라이선스: OpenRAIL-M. 상업적 사용을 포함해 쓸 수 있지만, 라이선스에 적힌 사용 제한(남을 속이거나 해치는 사용, 동의 없는 사칭 등 금지)을 지켜야 합니다. 배포할 때 이 안내를 함께 넣어 주세요.
+계산을 빠르게 하려고 int8로 줄인 변환본(sherpa-onnx)을 나누어 담았습니다.
+
+실행 프로그램: ONNX Runtime Web (Microsoft, MIT License)
+https://github.com/microsoft/onnxruntime
