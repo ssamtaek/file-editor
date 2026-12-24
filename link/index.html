@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Mw4HmAS2VMwA9jYAzP21Hs1zcAUfRC37t3E2ov75ors='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src wss://file-editor-connect.ssamtaek99.workers.dev; base-uri 'none'; form-action 'none'">
-<title>파일 주고받기 - 파일 에디터</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css"><link rel="stylesheet" href="room.css?v=788f66ac">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GaKk5Uv9iMu29sU42JyvaHzz7CxxiH03A6KW1rCe+2g='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; connect-src wss://file-editor-connect.ssamtaek99.workers.dev; base-uri 'none'; form-action 'none'">
+<title>파일 주고받기 - 파일 에디터</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css"><link rel="stylesheet" href="room.css?v=21d3b352">
 <style>
 :root{color-scheme:light dark;--color-sky:light-dark(#d3ebfb,#26343f);--color-sky-soft:light-dark(#edf7fe,#232326);--color-sky-deep:light-dark(#b5dcf6,#36495a);--color-surface:light-dark(#fff,#111112);--color-ink:light-dark(#111214,#f5f5f7);--color-ink-soft:light-dark(#55585e,#b3b5ba);--color-line:light-dark(#d3d8dd,#45464a);--color-primary:light-dark(#12527d,#a5d8f8);--color-on-primary:light-dark(#fff,#0b2536);--color-danger:light-dark(#b3261e,#ffb1a9);--radius-l:28px;--radius-m:18px}
 *{box-sizing:border-box}body{margin:0;background:var(--color-surface);color:var(--color-ink);font:16px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;-webkit-text-size-adjust:100%}main{max-width:720px;margin:0 auto;padding:20px 16px 48px}h1{margin:0 0 20px;font-size:22px;font-weight:800;text-align:center;letter-spacing:-.02em}
@@ -10,8 +10,8 @@
 .only{padding:32px 24px;border-radius:28px;background:var(--color-sky-soft);text-align:center}.only b{display:block;margin-bottom:10px;font-size:22px;line-height:1.35}.only p{margin:0;color:var(--color-ink-soft)}
 </style></head><body><main><h1>파일 주고받기</h1><div id="here"></div><noscript><div class="only"><b>이 화면에서는 실행되지 않습니다</b><p>크롬이나 사파리에서 열어 주세요.</p></div></noscript></main>
 <script type="module">
-import * as link from './link.js?v=788f66ac';
-import { linkRoom } from './room.js?v=788f66ac';
+import * as link from './link.js?v=21d3b352';
+import { linkRoom } from './room.js?v=21d3b352';
 const came = link.parse(location.hash), here = document.getElementById('here'); if (location.hash) history.replaceState(null, '', location.pathname);
 addEventListener('hashchange', () => location.reload());
 if (came) linkRoom(here, link, { role: 'phone', came, state: t => { document.title = (t ? t + ' - ' : '') + '파일 주고받기'; }, save(f, say, ok) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say('저장했습니다. 아이폰은 파일 앱의 다운로드 폴더에 있습니다. 사진 앱에 넣으려면 공유를 누르고 이미지 저장을 고르세요.'); ok(); } });
