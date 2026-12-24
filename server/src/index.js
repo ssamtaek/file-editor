@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
-/* 연결 방: 한 방에 PC 한 대와 휴대폰 한 대만 들어옵니다. 연결 정보(글자)만 주고받고 아무것도 저장하지 않습니다. */
-const WAIT = 5 * 60e3, LIFE = 2 * 3600e3, MAX_LEN = 16384, MAX_MSG = 300, ROLES = ['pc', 'phone'];
+/* 연결 방: 한 방에 PC 한 대와 휴대폰 한 대만 들어옵니다. 연결 정보를 주고받게 하고, 직접 연결이 안 되면 암호화된 조각을 넘겨줍니다. 파일은 저장하지 않습니다. */
+const WAIT = 5 * 60e3, LIFE = 2 * 3600e3, MAX_LEN = 16384, MAX_MSG = 300, MAX_PART = 300e3, MAX_BYTES = 215e6, ROLES = ['pc', 'phone'];
 const originOk = (req, env) => { const o = req.headers.get('Origin') || ''; return env.ORIGINS.split(',').includes(o); };
 
 export default {
@@ -33,18 +33,16 @@ export class Room extends DurableObject {
   }
   tell(role, o) { for (const w of this.ctx.getWebSockets(role)) try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch {} }
   async webSocketMessage(ws, msg) {
-    const a = ws.deserializeAttachment(); if (typeof msg !== 'string' || msg.length > MAX_LEN || ++a.n > MAX_MSG) return ws.close(1008, 'limit'); ws.serializeAttachment(a);
-    let m; try { m = JSON.parse(msg); } catch { return ws.close(1008, 'json'); }
-    if (m.t === 'relay') { // 직접 연결이 안 될 때만 중계용 임시 출입증을 줍니다
-      if (a.relay || !(await this.ctx.storage.get('used'))) return; a.relay = true; ws.serializeAttachment(a); return ws.send(JSON.stringify(await this.pass(a.ip)));
+    const a = ws.deserializeAttachment(), other = a.role === 'pc' ? 'phone' : 'pc';
+    if (typeof msg !== 'string') { // 암호화 중계: 열쇠는 두 기기에만 있어 서버는 내용을 볼 수 없습니다. 받은 조각은 저장하지 않고 바로 넘깁니다
+      a.bytes = (a.bytes || 0) + msg.byteLength; if (!a.relay || msg.byteLength > MAX_PART || a.bytes > MAX_BYTES) return ws.close(1008, 'limit'); ws.serializeAttachment(a); for (const w of this.ctx.getWebSockets(other)) try { w.send(msg); } catch {} return;
     }
-    if (m.t === 'sig') this.tell(a.role === 'pc' ? 'phone' : 'pc', msg);
-  }
-  async pass(ip) {
-    const { TURN_KEY_ID: id, TURN_KEY_SECRET: key } = this.env; if (!id || !key) return { t: 'relay', ok: false, why: 'off' };
-    const ok = await this.env.METER.get(this.env.METER.idFromName('all')).take(ip, +this.env.MONTH_MAX, +this.env.IP_DAY_MAX); if (ok !== 'ok') return { t: 'relay', ok: false, why: ok };
-    try { const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${id}/credentials/generate-ice-servers`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{"ttl":1800}' }); if (!r.ok) return { t: 'relay', ok: false, why: 'key' }; return { t: 'relay', ok: true, iceServers: (await r.json()).iceServers }; }
-    catch { return { t: 'relay', ok: false, why: 'net' }; }
+    if (msg.length > MAX_LEN || ++a.n > MAX_MSG) return ws.close(1008, 'limit'); ws.serializeAttachment(a);
+    let m; try { m = JSON.parse(msg); } catch { return ws.close(1008, 'json'); }
+    if (m.t === 'relay') { // 직접 연결이 안 될 때만 중계를 허락합니다
+      if (a.relay || !(await this.ctx.storage.get('used'))) return; const ok = await this.env.METER.get(this.env.METER.idFromName('all')).take(a.ip, +this.env.DAY_MAX, +this.env.IP_DAY_MAX); if (ok === 'ok') { const b = ws.deserializeAttachment(); b.relay = true; ws.serializeAttachment(b); } return ws.send(JSON.stringify({ t: 'relay', ok: ok === 'ok', why: ok }));
+    }
+    if (m.t === 'sig') this.tell(other, msg);
   }
   async webSocketClose(ws) { this.left(ws); }
   async webSocketError(ws) { this.left(ws); }
@@ -52,11 +50,11 @@ export class Room extends DurableObject {
   async alarm() { for (const w of this.ctx.getWebSockets()) try { w.close(4000, 'expired'); } catch {} await this.ctx.storage.deleteAll(); }
 }
 
-/* 중계 출입증 개수: 한 달 전체와, 같은 곳에서 하루에 받는 수를 제한합니다. IP는 날짜와 섞어 되돌릴 수 없는 값으로만 셉니다. */
+/* 중계 횟수: 하루 전체와, 같은 곳에서 하루에 쓰는 수를 제한합니다. IP는 날짜와 섞어 되돌릴 수 없는 값으로만 셉니다. */
 export class Meter extends DurableObject {
-  async take(ip, monthMax, dayMax) {
-    const s = this.ctx.storage, d = new Date().toISOString(), M = 'm' + d.slice(0, 7), D = 'd' + d.slice(0, 10), k = D + ip, [m, n] = [await s.get(M) || 0, await s.get(k) || 0];
-    if (m >= monthMax) return 'month'; if (n >= dayMax) return 'day'; await s.put({ [M]: m + 1, [k]: n + 1 });
+  async take(ip, allMax, ipMax) {
+    const s = this.ctx.storage, D = 'd' + new Date().toISOString().slice(0, 10), A = D + '*', k = D + ip, m = await s.get(A) || 0, n = await s.get(k) || 0;
+    if (m >= allMax || n >= ipMax) return 'day'; await s.put({ [A]: m + 1, [k]: n + 1 });
     if (!n) { const old = [...(await s.list({ prefix: 'd', end: D, limit: 100 })).keys()]; if (old.length) await s.delete(old); } return 'ok';
   }
 }

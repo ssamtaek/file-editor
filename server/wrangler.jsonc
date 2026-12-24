@@ -1,5 +1,5 @@
 {
-  // 파일 옮기기에서 휴대폰과 PC가 서로를 찾게 해 주는 서버입니다. 파일은 이 서버를 지나지 않습니다.
+  // 파일 옮기기에서 휴대폰과 PC가 서로를 찾게 해 주는 서버입니다. 직접 연결이 안 될 때만 암호화된 조각을 넘겨주고, 저장하지 않습니다.
   "name": "file-editor-connect",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
@@ -8,7 +8,6 @@
   "observability": { "enabled": false },
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "METER", "class_name": "Meter" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Meter"] }],
-  "vars": { "ORIGINS": "https://ssamtaek.github.io", "MONTH_MAX": "2000", "IP_DAY_MAX": "100" },
+  "vars": { "ORIGINS": "https://ssamtaek.github.io", "DAY_MAX": "600", "IP_DAY_MAX": "100" },
   "ratelimits": [{ "name": "RATE", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } }]
-  // 비밀 값 TURN_KEY_ID, TURN_KEY_SECRET은 Cloudflare 화면(Settings > Variables and Secrets)에만 넣습니다. 여기에 적지 마세요.
 }

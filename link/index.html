@@ -21,7 +21,7 @@ import { openRoom, fresh, parse, route } from './link.js';
 import qrm, * as qrn from './qrcode.mjs';
 const $ = i => document.getElementById(i), lead = t => $('lead').textContent = t, set = (k, t, c = '') => { $('v-' + k).textContent = t; $('v-' + k).className = c; };
 const came = parse(location.hash), role = came ? 'phone' : 'pc', room = came || fresh(); if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-const SIZE = { d: 8 << 20, r: 2 << 20 }, PART = 16384, KIND = { host: '같은 네트워크', srflx: '공유기 통과', prflx: '공유기 통과', relay: '중계' };
+const SIZE = { d: 8 << 20, r: 2 << 20 }, PART = 65536, KIND = { host: '같은 네트워크', srflx: '공유기 통과', prflx: '공유기 통과', relay: '중계' };
 let net, paired = false, over = false;
 /* 상대에게 시험 자료를 보내고, 받은 쪽이 잰 속도를 돌려받습니다. */
 const speed = (ch, size) => new Promise((res, rej) => { const buf = new Uint8Array(PART), t = setTimeout(() => rej(new Error('전송 시간 초과')), 45000); let got = 0, t0 = 0, mine;
@@ -29,10 +29,10 @@ const speed = (ch, size) => new Promise((res, rej) => { const buf = new Uint8Arr
   ch.onmessage = e => { if (typeof e.data === 'string') { const m = JSON.parse(e.data); return m.ask ? push() : end(m.mbps); } if (!got) t0 = performance.now(); got += e.data.byteLength; if (got >= size) { const v = got * 8 / 1e6 / Math.max(.001, (performance.now() - t0) / 1000); ch.send(JSON.stringify({ mbps: v })); clearTimeout(t); if (role !== 'pc') res(v); } };
   const push = async () => { ch.bufferedAmountLowThreshold = 1 << 18; for (let n = 0; n < size && ch.readyState === 'open'; n += PART) { if (ch.bufferedAmount > 1 << 20) await new Promise(r => ch.addEventListener('bufferedamountlow', r, { once: true })); ch.send(buf); } };
   if (role === 'phone') ch.send('{"ask":1}'); });
-async function one(k, c, make) { set(k, '연결 중'); try { const { pc, ch } = await make(), r = await route(pc); set(k, '속도 재는 중'); const v = await speed(ch, SIZE[c]); set(k, `성공, 초당 ${(v / 8).toFixed(1)}MB${r ? ` (${KIND[r.from] || r.from}, ${String(r.by).toUpperCase()})` : ''}`, 'ok'); setTimeout(() => pc.close(), 1500); return true; } catch (e) { set(k, '실패, ' + e.message, 'no'); return false; } }
+async function one(k, c, make) { set(k, '연결 중'); try { const { pc, ch } = await make(), r = pc.getStats ? await route(pc) : null; set(k, '속도 재는 중'); const v = await speed(ch, SIZE[c]); set(k, `성공, 초당 ${(v / 8).toFixed(1)}MB${r ? ` (${KIND[r.from] || r.from}, ${String(r.by).toUpperCase()})` : ''}`, 'ok'); setTimeout(() => pc.close(), 1500); return true; } catch (e) { set(k, '실패, ' + e.message, 'no'); return false; } }
 async function run() { if (paired) return; paired = true; $('qr').hidden = true; set('pair', '성공', 'ok'); lead('직접 연결을 시험하고 있습니다. 두 화면을 켜 두십시오.');
   await one('direct', 'd', () => net.direct()); lead('암호화 중계를 시험하고 있습니다.');
-  await one('relay', 'r', async () => net.relay(await net.pass())); over = true; lead('시험이 끝났습니다.'); $('copy').hidden = false; setTimeout(() => net.close(), 3000); }
+  await one('relay', 'r', () => net.relay()); over = true; lead('시험이 끝났습니다.'); $('copy').hidden = false; setTimeout(() => net.close(), 3000); }
 try { net = await openRoom({ ...room, role, on: { open() { set('server', '성공', 'ok'); if (role === 'pc') { const Q = qrm || qrn.qrcode, q = Q(0, 'M'); q.addData(location.href.split(/[?#]/)[0] + `#r=${room.id}.${room.key}`); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('qr').hidden = false; lead('휴대폰 카메라로 QR 코드를 찍으십시오. 5분 동안 쓸 수 있습니다.'); set('pair', '휴대폰을 기다리는 중'); } else set('pair', '연결 중'); }, join: run, left() { if (!over) lead('상대 기기의 연결이 끊겼습니다.'); }, error(e) { console.warn(e); },
   close() { if (over) return; $('qr').hidden = true; if ($('v-server').className !== 'ok') { set('server', role === 'phone' ? '실패, 이미 쓴 QR이거나 차단됨' : '실패, 네트워크에서 차단됐을 수 있음', 'no'); lead('연결하지 못했습니다.'); } else if (!paired) { set('pair', '시간이 지남', 'no'); lead('QR 코드의 시간이 지났습니다. 새로 시험하기를 누르십시오.'); } } } }); } catch (e) { set('server', '실패, ' + e.message, 'no'); }
 $('again').onclick = () => location.replace(location.pathname + location.search); if (role === 'phone') $('again').hidden = true;
