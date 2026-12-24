@@ -17,7 +17,7 @@
 | `#qr` | QR 코드 만들기: 가운데 사진, 점과 모서리 모양, 색, 여백, PNG·SVG 저장, 복사 |
 | `#voice` `#schedule` `#dictate` | AI 보이스(BETA) 창: 안내 음성 제작, 방송 시간표 음원(엑셀 올리기), 녹음 텍스트 변환(본인 API 키) |
 | `#qrread` | QR 코드 창의 인식기: 사진, PDF, 붙여넣기, 웹캠(`start-camera`)에서 QR을 모두 찾아 번호와 링크로 표시. 전체 또는 드래그한 곳만. 링크는 사용자가 누를 때만 열립니다 |
-| `#link` | 휴대폰 연결(온라인 모드에만). QR 코드로 두 기기를 이어 파일을 주고받습니다. 직접 연결(WebRTC)이 먼저이고 안 되면 암호화 중계(서버가 암호화된 조각을 넘겨주기만 하고 저장하지 않음)를 씁니다. 연결 정보는 QR 속 열쇠로 암호화합니다. 서버 코드는 `server/`, 연결 코드는 `link/link.js`. 소스의 `@net`-`@end` 사이는 오프라인용에서 빠집니다 |
+| `#link` | 다른 기기로 전송(온라인 모드에만). QR 코드로 두 기기를 이어 파일을 주고받습니다. 직접 연결(WebRTC)이 먼저이고 안 되면 암호화 중계(서버가 암호화된 조각을 넘겨주기만 하고 저장하지 않음)를 씁니다. 연결 정보는 QR 속 열쇠로 암호화합니다. 서버 코드는 `server/`, 연결 코드는 `link/link.js`. 소스의 `@net`-`@end` 사이는 오프라인용에서 빠집니다 |
 | `#convert` `#names` | 파일 편집 창: 확장자 바꾸기(실제 변환), 파일명 일괄 정리(규칙, 명단) |
 
 도구(아이콘)는 `audio`, `video`, `image`, `pdfedit`, `qrmaker`, `files`, `voicelab`, `linker`(온라인 모드에만) 여덟 개이고, 창 안 위쪽의 `pick-…` 버튼으로 기능을 바꿉니다. 한 기능에서 연 파일은 같은 창의 다른 기능에서도 바로 열립니다.
@@ -35,7 +35,7 @@
 | `load-record-excel`, `paste-records`, `edit-record`, `show-problems-only`, `find-record`, `save-fixed-excel`, `save-check-table` | 여러 학생 글 점검: 넣기, 고치기, 문제 있는 것만 보기, 찾기, 원본 양식으로 저장, 결과 표 저장 |
 | `find-rule`, `toggle-rule`, `toggle-rule-word`, `show-hit-rules`, `add-school-word`, `reset-rules` | 점검 규칙 찾기, 켜고 끄기, 우리 학교 단어 |
 | `add-caption`, `open-subtitle-file`, `start-caption-tapping`, `tap-caption`, `make-auto-captions`, `save-subtitle-file`, `clear-captions` | 영상 자막 |
-| `retry-pairing`, `choose-files-to-send`, `rename-this-device`, `view-received-photo`, `rename-received`, `save-received`, `share-received`, `copy-received`, `edit-received`, `save-all-received`, `open-link-help`, `disconnect` | 휴대폰 연결: 새 QR로 다시 시도, 파일 보내기, 내 기기 이름, 받은 파일 저장과 편집, 연결 끊기. 휴대폰은 `link/` 전용 화면으로 QR을 찍어야만 들어옵니다 |
+| `retry-pairing`, `choose-files-to-send`, `rename-this-device`, `view-received-photo`, `rename-received`, `save-received`, `share-received`, `copy-received`, `edit-received`, `save-all-received`, `open-link-help`, `disconnect` | 다른 기기로 전송: 새 QR로 다시 시도, 파일 보내기, 내 기기 이름, 받은 파일 저장과 편집, 연결 끊기. 휴대폰은 `link/` 전용 화면으로 QR을 찍어야만 들어옵니다 |
 | `continue-…` | 완성한 파일을 다른 기능으로 넘기기 |
 | `choose-pages`, `select-page`, `rotate-left`, `rotate-right`, `move-page-back`, `move-page-forward`, `remove-pages`, `undo-pages`, `c-num-on`, `save-pages` | 합치기, 쪽 정리, 쪽 번호 |
 | `choose-scan`, `rotate-scan`, `zoom-answer-in`, `zoom-answer-out`, `zoom-answer-reset`, `type-student-id`, `show-unsure`, `s-sort-up`, `s-sort-down`, `split-scan` | 학번별 재정렬. 학번 칸은 미리보기 위에서 드래그합니다. 칸을 고르면 인쇄된 선을 견줘 답안지마다 자리를 자동으로 맞추고, 카드 사진이나 위 답안지를 끌어서(또는 학번 칸에서 Alt+방향키) 하나씩 고칠 수 있습니다 |

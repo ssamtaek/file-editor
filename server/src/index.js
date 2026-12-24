@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 /* 연결 방: 한 방에 PC 한 대와 휴대폰 한 대만 들어옵니다. 연결 정보를 주고받게 하고, 직접 연결이 안 되면 암호화된 조각을 넘겨줍니다. 파일은 저장하지 않습니다. */
-const WAIT = 5 * 60e3, LIFE = 2 * 3600e3, MAX_LEN = 16384, MAX_MSG = 300, MAX_PART = 300e3, MAX_BYTES = 215e6, ROLES = ['pc', 'phone'];
+const WAIT = 3 * 60e3 + 5e3, LIFE = 2 * 3600e3, MAX_LEN = 16384, MAX_MSG = 300, MAX_PART = 300e3, MAX_BYTES = 215e6, ROLES = ['pc', 'phone'];
 const originOk = (req, env) => { const o = req.headers.get('Origin') || ''; return env.ORIGINS.split(',').includes(o); };
 
 export default {
