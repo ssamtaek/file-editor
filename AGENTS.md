@@ -66,6 +66,7 @@
 | `choose-redact-pdf`, `prev-page`, `next-page`, `undo-redact`, `delete-box`, `redact-pdf` | PDF 개인정보 지우기 |
 | `find-faces` | 얼굴 자동 찾기. 기기 안에서 YuNet 모델(`FACE`, BSD-3)로 찾아 동그라미로 가립니다. 가린 곳을 한 번 누르면 풀립니다 |
 | `close-file-warning` | 쓸 수 없는 파일(형식, 용량)을 알리는 팝업 닫기 |
+| `toggle-large-text` | 큰 글씨 켜고 끄기. `localStorage`의 `bigtext`에 남습니다 |
 | `open-tools`, `switch-…` | 제목 칸을 눌러 도구 목록 열기, 도구 바꾸기. 휴대폰에서는 제목 칸을 옆으로 밀어도 됩니다 |
 | `toggle-language` | 한국어와 영어 바꾸기. 한국어가 기본입니다 |
 | `launch-…` | 메인 화면에서 도구 열기 |
