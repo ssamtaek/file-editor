@@ -1,15 +1,15 @@
 도장 글씨체에 쓰인 글꼴
 
-글자 수를 줄이고 WOFF2로 압축해 이름을 바꿔 담았습니다. 고인체와 전서체는 글꼴이 아니라 파일 에디터가 직접 그립니다.
+글자 수를 줄이고 WOFF2로 압축해 이름을 바꿔 담았습니다.
 
 [SIL Open Font License 1.1]
-해서체: 학교안심 상장체 (한국교육학술정보원) - Copyright (c) 2025 by KERIS. All rights reserved.
-행서체: KCC임권택체 (한국저작권위원회) - © 2020 Korea Copyright Commission. All rights reserved.
+상장체: 학교안심 상장체 (한국교육학술정보원) - Copyright (c) 2025 by KERIS. All rights reserved.
+임권택체: KCC임권택체 (한국저작권위원회) - © 2020 Korea Copyright Commission. All rights reserved.
 궁서체: Gungsuh (Google Fonts) - Copyright 2024 The Batang and Gungsuh Project Authors (https://github.com/googlefonts/batang)
 
 [공공누리 제1유형: 출처 표시]
-예서체: 본 저작물은 '상주시'에서 '2021년' 작성하여 공공누리 제1유형으로 개방한 '상주경천섬체'을 이용하였으며, 해당 저작물은 'https://www.sangju.go.kr/page/10063/10422.tc'에서 무료로 내려받을 수 있습니다.
-판본체: 본 저작물은 '상주시'에서 '2021년' 작성하여 공공누리 제1유형으로 개방한 '상주해례본체'을 이용하였으며, 해당 저작물은 'https://www.sangju.go.kr/page/10063/10422.tc'에서 무료로 내려받을 수 있습니다.
+경천섬체: 본 저작물은 '상주시'에서 '2021년' 작성하여 공공누리 제1유형으로 개방한 '상주경천섬체'을 이용하였으며, 해당 저작물은 'https://www.sangju.go.kr/page/10063/10422.tc'에서 무료로 내려받을 수 있습니다.
+해례본체: 본 저작물은 '상주시'에서 '2021년' 작성하여 공공누리 제1유형으로 개방한 '상주해례본체'을 이용하였으며, 해당 저작물은 'https://www.sangju.go.kr/page/10063/10422.tc'에서 무료로 내려받을 수 있습니다.
 
 아래는 SIL Open Font License 전문입니다.
 
