@@ -1,4 +1,4 @@
-# 파일 에디터 v1.0.2
+# 파일 에디터 v1.1.0
 
 학교에서 광고 없이 쓰는 파일 도구 모음입니다. 고른 파일은 서버로 올리지 않고 쓰는 기기 안에서 처리합니다.
 
@@ -27,6 +27,7 @@
 | `index.html` | 파일 에디터 |
 | `voice/` | AI 보이스 자료 |
 | `convert/` | 영상·소리·사진 변환 프로그램(FFmpeg) |
+| `stamp/` | 도장 글씨체 글꼴 |
 | `offline/` | 오프라인 모드 파일을 만들 때 쓰는 뼈대 |
 
-함께 쓰인 자료의 출처와 라이선스는 `voice/NOTICE.txt`와 `convert/NOTICE.txt`에 있습니다.
+함께 쓰인 자료의 출처와 라이선스는 `voice/NOTICE.txt`, `convert/NOTICE.txt`, `stamp/NOTICE.txt`에 있습니다.
