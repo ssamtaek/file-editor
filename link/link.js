@@ -24,14 +24,14 @@ export async function openRoom({ id, key, role, on }) {
   const wait = () => { const o = {}; o.ready = new Promise(r => o.set = r); return o; };
   /* 직접 연결(c: 'd'). PC가 먼저 제안합니다. */
   function peer(c, iceServers, ms) { const slot = peers[c] ||= wait(), pc = new RTCPeerConnection({ iceServers, iceTransportPolicy: 'all' }), held = []; let clock;
-    const out = new Promise((res, rej) => { const fail = w => { clearTimeout(clock); pc.close(); rej(new Error(w)); }; clock = setTimeout(() => fail('시간 초과'), ms);
-      const use = ch => { ch.binaryType = 'arraybuffer'; const ok = () => { clearTimeout(clock); res({ pc, ch }); }; ch.readyState === 'open' ? ok() : ch.onopen = ok; };
+    const out = new Promise((res, rej) => { const fail = slot.quit = w => { clearTimeout(clock); pc.close(); rej(new Error(w)); }; clock = setTimeout(() => fail('시간 초과'), ms);
+      const use = ch => { ch.binaryType = 'arraybuffer'; const ok = () => { clearTimeout(clock); slot.quit = null; res({ pc, ch }); }; ch.readyState === 'open' ? ok() : ch.onopen = ok; };
       pc.onconnectionstatechange = () => pc.connectionState === 'failed' && fail('연결되지 않음'); pc.onicecandidate = e => e.candidate && send({ c, ice: e.candidate.toJSON() }); if (role === 'pc') use(pc.createDataChannel('file')); else pc.ondatachannel = e => use(e.channel); });
     const flush = async () => { while (held.length) await pc.addIceCandidate(held.shift()).catch(() => {}); };
     slot.set({ async take(s) { if (pc.signalingState === 'closed') return; if (s.ice) { held.push(s.ice); if (pc.remoteDescription) await flush(); return; } await pc.setRemoteDescription(s.sdp); if (s.sdp.type === 'offer') { await pc.setLocalDescription(); await send({ c, sdp: pc.localDescription.toJSON() }); } await flush(); } });
     if (role === 'pc') (async () => { await pc.setLocalDescription(); await send({ c, sdp: pc.localDescription.toJSON() }); })(); return out; }
   dial();
-  return { say: say => send({ say }), direct: async (ms = 15000, g = 0) => peer('d' + (g || ''), STUN, ms), get up() { return ws?.readyState === 1; }, again() { if (ws?.readyState === 1) ws.send('{"t":"again"}'); },
+  return { say: say => send({ say }), quit: () => peers.d?.quit?.('그만둠'), direct: async (ms = 15000, g = 0) => peer('d' + (g || ''), STUN, ms), get up() { return ws?.readyState === 1; }, again() { if (ws?.readyState === 1) ws.send('{"t":"again"}'); },
     /* 화면이 다시 켜졌을 때: 살아 있는지 바로 확인합니다 */
     check() { const w = ws; if (w?.readyState !== 1) return; const at = waiting = Date.now(); w.send('ping'); setTimeout(() => { if (w === ws && waiting === at) dead(w, {}); }, 5000); },
     redial() { if (done || !back) return; if (ws) { if (ws.readyState === 1 || (ws.readyState === 0 && Date.now() - dialed < 9000)) return; const w = ws; ws = null; tube?.end(); tube = null; try { w.close(); } catch {} } dial(); },
