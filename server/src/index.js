@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { ask, PRIVATE } from './ask.js';
 
 /* 연결 방: 한 방에 PC 한 대와 휴대폰 한 대만 들어옵니다. 연결 정보를 주고받게 하고, 직접 연결이 안 되면 암호화된 조각을 넘겨줍니다. 파일은 저장하지 않습니다. */
 const WAIT = 3 * 60e3 + 5e3, LIFE = 2 * 3600e3, MAX_LEN = 16384, MAX_MSG = 3000, MAX_BACK = 300, MAX_PART = 300e3, MAX_BYTES = 215e6, ROLES = ['pc', 'phone'];
@@ -10,6 +11,7 @@ export default {
     if (url.pathname === '/') return new Response('file-editor-connect', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     // 탭을 닫거나 새로 고칠 때 브라우저가 마지막으로 보내는 종료 알림
     if (url.pathname === '/bye' && req.method === 'POST') { const id = url.searchParams.get('id') || ''; if (!originOk(req, env) || !/^[A-Za-z0-9_-]{22}$/.test(id) || !ROLES.includes(url.searchParams.get('role'))) return new Response('forbidden', { status: 403 }); return env.ROOM.get(env.ROOM.idFromName(id)).fetch(req); }
+    if (url.pathname === '/ask' && req.method === 'POST') return answer(req, env);
     if (url.pathname !== '/room') return new Response('not found', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
     if (!originOk(req, env)) return new Response('forbidden', { status: 403 });
@@ -19,6 +21,18 @@ export default {
     return env.ROOM.get(env.ROOM.idFromName(id)).fetch(req);
   },
 };
+
+/* 챗봇 질문 하나에 답합니다. 하루 횟수는 중계와 따로 세고, 질문과 답은 기록하지 않습니다. */
+async function answer(req, env) {
+  const say = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': req.headers.get('Origin') || '', vary: 'Origin' } });
+  if (!originOk(req, env)) return new Response('forbidden', { status: 403 });
+  if (!env.AI) return say({ why: 'off' }, 503); const text = await req.text(); if (text.length > 2000) return say({ why: 'long' }, 413); let m; try { m = JSON.parse(text); } catch { return say({ why: 'bad' }, 400); }
+  const q = typeof m?.q === 'string' ? m.q.trim() : ''; if (!q || q.length > 200) return say({ why: 'bad' }, 400); if (PRIVATE.test(q)) return say({ why: 'private' }, 400);
+  const ip = req.headers.get('CF-Connecting-IP') || 'unknown', { success } = await env.RATE.limit({ key: 'ask:' + ip }); if (!success) return say({ why: 'slow' }, 429);
+  const ok = await env.METER.get(env.METER.idFromName('ask')).take(await digest(ip + new Date().toISOString().slice(0, 10)), +env.ASK_DAY_MAX, +env.ASK_IP_DAY_MAX); if (ok !== 'ok') return say({ why: 'day' }, 429);
+  try { const a = await ask(env.AI, { q, last: m.last, lang: m.lang }); return a.r || a.f.length ? say(a) : say({ why: 'empty' }, 502); }
+  catch (e) { const t = String(e?.message || e); return say({ why: /neuron|allocation|limit|quota|4006|3036/i.test(t) ? 'day' : 'fail' }, 503); }
+}
 
 export class Room extends DurableObject {
   // 조용할 때 끊기지 않도록 기기가 보내는 신호에는 방을 깨우지 않고 바로 답합니다

@@ -5,9 +5,10 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": false,
+  "ai": { "binding": "AI" },
   "observability": { "enabled": false },
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "METER", "class_name": "Meter" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Meter"] }],
-  "vars": { "ORIGINS": "https://ssamtaek.github.io", "DAY_MAX": "2000", "IP_DAY_MAX": "1000" },
+  "vars": { "ORIGINS": "https://ssamtaek.github.io", "DAY_MAX": "2000", "IP_DAY_MAX": "1000", "ASK_DAY_MAX": "400", "ASK_IP_DAY_MAX": "150" },
   "ratelimits": [{ "name": "RATE", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } }]
 }
