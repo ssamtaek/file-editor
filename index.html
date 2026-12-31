@@ -1756,7 +1756,7 @@ const TALK = {
   'PDF 이미지 변환': 'pdf를사진으로 pdf를그림으로 pdf캡처 pdf를jpg 캡쳐 화면캡처 한쪽만그림으로 ppt에넣기 한글에넣기',
   '서명 넣기': '사인하기 싸인하기 이름쓰기 손글씨 결재 동의서 계약서 출력없이 프린트없이',
   '도장 만들기': '도장찍기 직인찍기 학교직인 인감 빨간도장 상장 상장도장 이름도장 배경투명 도장사진',
-  '확장자 변환': '안열려 안열림 파일이안열려 파일안열림 다른형식 형식바꾸기 한글파일 한글을pdf hwp를pdf 워드로 엑셀로 pdf로바꾸기 pdf로저장 wav를mp3 mov를mp4',
+  '확장자 변환': '안열려 안열림 파일이안열려 파일안열림 다른형식 형식바꾸기 한글파일을pdf 한글파일pdf 한글을pdf hwp를pdf 워드로 엑셀로 pdf로바꾸기 pdf로저장 wav를mp3 mov를mp4',
   '정시 방송 음원': '정각 몇시에 시간맞춰 시작시간 종소리 시험시작 시험종료 예령 본령',
   /*@net*/'다른 기기로 전송': '휴대폰으로 휴대폰에서 폰에서 폰으로 핸드폰으로 컴퓨터로 태블릿 아이패드 에어드롭 카톡없이 usb없이 케이블없이 파일옮기기 사진옮기기 파일보내기 파일받기 공유'/*@end*/
 };
@@ -1774,10 +1774,11 @@ function rate(x, word) { // 낱말 하나가 기능과 얼마나 가까운지 0-
   scan(x.words, 8); scan(x.tags, 7); return best;
 }
 function search(text) {
+  text = text.replace(/피디에프/g, 'pdf ').replace(/제이피지|제이펙/g, 'jpg ').replace(/엠피쓰리|엠피3/g, 'mp3 ');
   const run = t => { const all = t.toLowerCase().split(/[\s,]+/).filter(Boolean), words = all.filter(w => !FILLER.test(w)), use = words.length ? words : all, one = flat(t); return INDEX.map(x => { const s = use.map(w => rate(x, w.replace(/(.{2,})(을|를|으로|에서|이랑|하고|하기|해줘)$/, '$1'))), sum = s.reduce((a, b) => a + b, 0) / use.length * (s.includes(0) ? .6 : 1), whole = use.length > 1 && x.n.includes(one) ? 10 : 0; return { x, s: Math.max(whole, sum) }; }); };
   let r = run(text); const latin = splitHan(text).replace(/./gu, c => KEYS2[c] || c); if (/[ㄱ-ㅣ가-힣]/.test(text) && Math.max(...r.map(o => o.s)) < 6 && /^[a-z0-9 ]+$/.test(latin)) { const q = run(latin); if (Math.max(...q.map(o => o.s)) > 6) r = q; }
   /* 붙여 쓴 말로도 한 번 더 봅니다: '사진이 안 열려' → '사진이안열려' */
-  const whole = flat(text); if (whole.length > 2) for (const o of r) for (const { w } of o.x.tags) { const t = flat(w).replace(/(.{3,})기$/, '$1'); if (t.length > 2 && (whole.includes(t) || (whole.length > 3 && t.includes(whole)))) { o.s = Math.max(o.s, 7 + Math.min(1.5, t.length / 6)); break; } }
+  const whole = flat(text); if (whole.length > 2) for (const o of r) for (const { w } of o.x.tags) { const t = flat(w).replace(/(.{3,})기$/, '$1'); if (t.length > 2 && ((t.length > 3 && whole.includes(t)) || whole === t || (whole.length > 3 && t.includes(whole)))) { o.s = Math.max(o.s, whole.replace(/기$/, '') === t ? 9.5 : 7 + Math.min(1.5, t.length / 6)); break; } }
   r.sort((a, b) => b.s - a.s || a.x.i - b.x.i); const top = r[0].s; if (top < 3) return { list: [], main: 0 };
   /* 이름이 맞는 기능(main개)이 먼저, 그다음이 추천입니다. 화면에서는 굵은 선 하나로만 나눕니다 */
   const cut = whole.replace(/(을|를|으로|에서|하기|해줘)$/, ''), cj = splitHan(cut), said = text.toLowerCase().split(/[\s,]+/).filter(w => w && !FILLER.test(w)).map(w => splitHan(w.replace(/(.{2,})(을|를|으로|에서|이랑|하고|하기|해줘)$/, '$1'))), named = x => cut.length > 1 && (/^[ㄱ-ㅎ]+$/.test(cut) ? x.nc.includes(cut) : x.nj.includes(cj) || cj.includes(x.nj) || (said.length > 0 && said.every(w => x.nj.includes(w))));
