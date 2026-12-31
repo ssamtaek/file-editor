@@ -151,3 +151,8 @@
 - 메뉴 맨 위에는 버튼 하나만 둡니다. 온라인용과 폴더판은 오프라인 모드 다운로드, 오프라인용은 온라인 모드 입장입니다. 설명은 붙이지 않고 바로 아래에 업데이트 내역이 이어집니다. 입장 주소는 `ONLINE`에 있습니다.
 - 다운로드는 `offline/kit-1.js`(뼈대)에 `voice`와 `convert` 자료를 끼워 넣어 만듭니다. 화면을 고치면 이 뼈대도 같은 버전으로 다시 만들어 함께 올립니다.
 - GitHub: `ssamtaek/file-editor`(공개, main). `python3 web.py`로 폴더를 만든 뒤 커밋하고 올립니다.
+
+## 화면 모양 두 가지
+- `<html data-os="win|mac">`: 윈도우와 크롬북은 `win`, 나머지는 `mac`으로 시작하고, `toggle-look` 버튼으로 고른 값은 localStorage `look`에 남습니다. 휴대폰 화면(`data-ui="mobile"`)은 하나입니다.
+- 두 화면은 모양만 다르고 기능은 같아야 합니다. 기능을 고치면 두 화면에서 모두 확인합니다.
+- 윈도우 화면의 스타일은 `:root[data-os=win][data-ui=pc]` 안에만 둡니다. 좁은 창에서는 기능 목록이 드로어(`open-features`, `close-features`)가 됩니다.
